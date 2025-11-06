@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoShare - Triple Upload & Carousel</title>
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #25d366;
+            --danger: #e91e63;
+            --warning: #f39c12;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+            --border-radius: 18px;
+            --shadow: 0 12px 35px rgba(0,0,0,0.18);
+            --transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            font-family: 'Inter', 'Noto Sans Sinhala', sans-serif;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            overflow: hidden;
+        }
+        .card:hover {
+            transform: translateY(-12px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+        }
+
+        .photo-card {
+            position: relative;
+            border-radius: var(--border-radius);
+            margin-bottom: 28px;
+            background: white;
+            overflow: hidden;
+        }
+        .photo-card .carousel {
+            border-radius: var(--border-radius);
+            overflow: hidden;
+        }
+        .carousel-item img {
+            width: 100%;
+            height: 380px;
+            object-fit: cover;
+            transition: transform 0.6s ease;
+        }
+        .carousel-item.active img {
+            transform: scale(1.02);
+        }
+
+        .carousel-control-prev,
+        .carousel-control-next {
+            width: 50px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 50%;
+            margin: auto;
+            opacity: 0;
+            transition: var(--transition);
+        }
+        .photo-card:hover .carousel-control-prev,
+        .photo-card:hover .carousel-control-next {
+            opacity: 1;
+        }
+
+        .carousel-indicators {
+            bottom: -40px;
+        }
+        .carousel-indicators [data-bs-target] {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ccc;
+            margin: 0 4px;
+            opacity: 0.6;
+        }
+        .carousel-indicators .active {
+            background: var(--danger);
+            opacity: 1;
+        }
+
+        .photo-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            color: white;
+            padding: 28px;
+            transform: translateY(100%);
+            transition: transform 0.5s ease;
+        }
+        .photo-card:hover .photo-overlay {
+            transform: translateY(0);
+        }
+
+        .like-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            box-shadow: 0 8px 25px rgba(233,30,99,0.45);
+            transition: var(--transition);
+        }
+        .like-btn:hover {
+            background: #c2185b;
+            transform: scale(1.18) rotate(5deg);
+        }
+        .liked {
+            background: #4caf50 !important;
+            animation: heartBeat 0.8s ease;
+        }
+        @keyframes heartBeat {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4); }
+            100% { transform: scale(1); }
+        }
+
+        .comment-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: var(--transition);
+        }
+        .comment-btn:hover {
+            background: #2980b9;
+            transform: translateY(-3px);
+        }
+
+        .whatsapp-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        .whatsapp-btn:hover {
+            background: #1da851;
+            transform: translateY(-3px);
+            color: white;
+        }
+
+        .code-display {
+            background: var(--dark);
+            color: #1abc9c;
+            padding: 18px;
+            border-radius: 14px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.5rem;
+            text-align: center;
+            letter-spacing: 4px;
+            font-weight: bold;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .nav-dropdown {
+            position: absolute;
+            top: 75px;
+            right: 18px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            width: 260px;
+            display: none;
+            z-index: 1000;
+            overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .nav-dropdown.show {
+            display: block;
+            animation: slideDown 0.4s ease-out;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .upload-area {
+            border: 4px dashed #9b59b6;
+            border-radius: var(--border-radius);
+            padding: 55px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            background: rgba(255,255,255,0.18);
+            backdrop-filter: blur(12px);
+        }
+        .upload-area:hover {
+            border-color: #8e44ad;
+            background: rgba(255,255,255,0.28);
+            transform: translateY(-6px);
+        }
+        .upload-area.dragover {
+            border-color: var(--success);
+            background: rgba(39,174,96,0.2);
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .preview-item {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+            transition: var(--transition);
+        }
+        .preview-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+        }
+        .preview-item img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+        .remove-preview {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .remove-preview:hover {
+            background: var(--danger);
+            transform: scale(1.15);
+        }
+
+        .alert-custom {
+            position: fixed;
+            top: 28px;
+            right: 28px;
+            z-index: 9999;
+            min-width: 340px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            animation: slideIn 0.5s ease-out;
+            backdrop-filter: blur(10px);
+        }
+        @keyframes slideIn {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .success-check {
+            width: 100px;
+            height: 100px;
+            margin: 28px auto;
+            position: relative;
+        }
+        .success-check::before {
+            content: '';
+            position: absolute;
+            width: 28px;
+            height: 56px;
+            border: 8px solid #4caf50;
+            border-top: none;
+            border-left: none;
+            transform: rotate(45deg);
+            top: 18px;
+            left: 36px;
+            animation: check 0.8s ease-out;
+        }
+        @keyframes check {
+            0% { transform: rotate(45deg) scale(0); }
+            100% { transform: rotate(45deg) scale(1); }
+        }
+
+        .language-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .lang-btn {
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: var(--transition);
+            min-width: 50px;
+        }
+        .lang-btn.active {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .user-id-display {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 14px 18px;
+            border-radius: 14px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 1.2rem;
+            letter-spacing: 1.5px;
+            margin-bottom: 18px;
+            box-shadow: 0 6px 15px rgba(102,126,234,0.3);
+        }
+
+        .comment-section {
+            max-height: 420px;
+            overflow-y: auto;
+            padding: 18px;
+            background: #f8f9fa;
+            border-radius: 14px;
+            margin-bottom: 18px;
+        }
+        .comment-item {
+            padding: 14px 0;
+            border-bottom: 1px solid #eee;
+            animation: fadeInUp 0.4s ease;
+        }
+        .comment-item:last-child {
+            border-bottom: none;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .comment-form {
+            display: flex;
+            gap: 12px;
+            margin-top: 14px;
+        }
+        .comment-form input {
+            flex: 1;
+            border-radius: 30px;
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            transition: var(--transition);
+            font-size: 1rem;
+        }
+        .comment-form input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.25);
+        }
+        .comment-form button {
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            padding: 0;
+            background: var(--primary);
+            color: white;
+            border: none;
+            transition: var(--transition);
+        }
+        .comment-form button:hover {
+            background: #5a6fd8;
+            transform: scale(1.12);
+        }
+
+        .filter-dropdown {
+            min-width: 200px;
+        }
+        .filter-btn {
+            font-size: 0.95rem;
+            padding: 8px 14px;
+            border-radius: 25px;
+        }
+
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.7rem;
+            background: linear-gradient(45deg, #fff, #f0f0f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 30px;
+            padding: 12px 28px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.35);
+        }
+
+        .modal-header {
+            border-bottom: none;
+            padding: 24px 28px;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: var(--border-radius) var(--border-radius) 0 0;
+        }
+        .modal-footer {
+            border-top: none;
+            padding: 20px 28px;
+        }
+
+        .form-control, .form-select {
+            border-radius: 14px;
+            padding: 12px 18px;
+            border: 2px solid #ddd;
+            font-size: 1rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.25);
+        }
+
+        .trend-chart {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 24px;
+            margin-top: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .upload-counter {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            background: var(--danger);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px rgba(233,30,99,0.4);
+        }
+
+        .landing-hero {
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"><defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23667eea"/><stop offset="100%" stop-color="%23764ba2"/></linearGradient></defs><rect width="1200" height="600" fill="url(%23grad)"/><path d="M0,300 Q300,100 600,300 T1200,300 L1200,600 L0,600 Z" fill="rgba(255,255,255,0.1)"/></svg>') center/cover;
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Registration Modal -->
+    <div class="modal fade" id="registerModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass">
+                <div class="modal-header">
+                    <h5 class="modal-title" data-lang="register_title">Register</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="language-selector">
+                        <button class="btn btn-outline-light lang-btn active" data-lang="en">EN</button>
+                        <button class="btn btn-outline-light lang-btn" data-lang="si">SI</button>
+                    </div>
+                    <form id="registerForm">
+                        <div class="mb-3">
+                            <label class="form-label text-white" data-lang="full_name">Full Name</label>
+                            <input type="text" class="form-control" id="fullName" required minlength="3">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-white" data-lang="birthday">Birthday</label>
+                            <input type="date" class="form-control" id="birthday" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-white" data-lang="password">Password</label>
+                            <input type="password" class="form-control" id="regPassword" required minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-white" data-lang="confirm_password">Confirm Password</label>
+                            <input type="password" class="form-control" id="confirmPassword" required minlength="6">
+                        </div>
+                        <div class="form-check mb-3 text-white">
+                            <input type="checkbox" class="form-check-input" id="autoLoginRegister" checked>
+                            <label class="form-check-label" for="autoLoginRegister" data-lang="auto_login">Auto Login</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <span id="registerBtnText" data-lang="register">Register</span>
+                            <span id="registerSpinner" class="spinner-border spinner-border-sm d-none"></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success & Verify Modal -->
+    <div class="modal fade" id="successVerifyModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" data-lang="success">Success!</h5>
+                </div>
+                <div class="modal-body text-center p-5">
+                    <div class="success-check"></div>
+                    <h4 class="text-white mb-3" data-lang="registration_success">Registration Successful!</h4>
+                    <p class="text-white mb-4" data-lang="your_code">Your 10-digit code:</p>
+                    <div class="code-display" id="verificationCode"></div>
+                    <button class="btn copy-btn mt-3" onclick="copyCode()" data-lang="copy_code">Copy Code</button>
+                    <p class="mt-3 text-white-50" data-lang="use_code_login">Use this code to login</p>
+                    <div class="mt-4">
+                        <button class="btn btn-success btn-lg" id="continueToApp" data-lang="go_to_app">Go to App</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal fade" id="loginModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title" data-lang="login">Login</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label class="form-label text-white" data-lang="code">10-Digit Code</label>
+                            <input type="text" class="form-control" id="loginCode" maxlength="10" pattern="\d{10}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-white" data-lang="password">Password</label>
+                            <input type="password" class="form-control" id="loginPassword" required minlength="6">
+                        </div>
+                        <div class="form-check mb-3 text-white">
+                            <input type="checkbox" class="form-check-input" id="autoLoginLogin" checked>
+                            <label class="form-check-label" for="autoLoginLogin" data-lang="remember_me">Remember Me</label>
+                        </div>
+                        <button type="submit" class="btn btn-info w-100 text-white">
+                            <span id="loginBtnText" data-lang="login">Login</span>
+                            <span id="loginSpinner" class="spinner-border spinner-border-sm d-none"></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="container-fluid" style="display: none; padding-top: 80px;">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top shadow-lg">
+            <div class="container">
+                <a class="navbar-brand" href="#" data-lang="app_name">PhotoShare</a>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-light dropdown-toggle filter-btn" type="button" data-bs-toggle="dropdown">
+                            <span data-lang="filter">Filter</span>
+                        </button>
+                        <ul class="dropdown-menu filter-dropdown">
+                            <li><a class="dropdown-item filter-option" href="#" data-filter="today" data-lang="today">Today</a></li>
+                            <li><a class="dropdown-item filter-option" href="#" data-filter="week" data-lang="this_week">This Week</a></li>
+                            <li><a class="dropdown-item filter-option" href="#" data-filter="month" data-lang="this_month">This Month</a></li>
+                            <li><a class="dropdown-item filter-option" href="#" data-filter="top" data-lang="top_photos">Top Photos</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item filter-option active" href="#" data-filter="all" data-lang="all">All</a></li>
+                        </ul>
+                    </div>
+                    <div class="position-relative">
+                        <button class="btn btn-outline-light position-relative" id="menuBtn">
+                            <i class="fas fa-ellipsis-v"></i>
+                            <span class="upload-counter d-none" id="uploadCounter">0</span>
+                        </button>
+                        <div class="nav-dropdown" id="dropdownMenu">
+                            <div class="p-4">
+                                <div class="language-selector mb-3">
+                                    <button class="btn btn-sm btn-outline-primary lang-btn active" data-lang="en">EN</button>
+                                    <button class="btn btn-sm btn-outline-primary lang-btn" data-lang="si">SI</button>
+                                </div>
+                                <div class="user-id-display" id="userIdDisplay"></div>
+                                <h6 class="text-muted mb-3" data-lang="your_account">Your Account</h6>
+                                <button class="btn btn-sm btn-primary w-100 mb-2" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                                    <span data-lang="upload_photo">Upload Photos (Max 3)</span>
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary w-100 mb-2" data-bs-toggle="modal" data-bs-target="#settingsModal">
+                                    <span data-lang="settings">Settings</span>
+                                </button>
+                                <hr>
+                                <button class="btn btn-sm btn-outline-danger w-100" id="logoutBtn" data-lang="logout">Logout</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container">
+            <div class="row" id="photoGrid"></div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal fade" id="uploadModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content glass">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" data-lang="upload_photo">Upload Up to 3 Photos</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-upload-alt fa-5x text-white mb-3"></i>
+                        <p class="text-white h5" data-lang="drag_or_click">Drag up to 3 photos here or click</p>
+                        <p class="text-white-50 small" data-lang="max_3">Maximum 3 photos at once</p>
+                        <input type="file" id="photoInput" accept="image/*" multiple style="display: none;" max="3">
+                    </div>
+                    <div id="uploadPreview" class="mt-4" style="display: none;">
+                        <div class="preview-grid" id="previewGrid"></div>
+                        <div class="mt-4">
+                            <label class="form-label text-white" data-lang="description">Common Description (Optional)</label>
+                            <textarea class="form-control" id="photoDescription" rows="2" placeholder="Say something about these photos..." data-lang-placeholder="description_placeholder"></textarea>
+                        </div>
+                        <div class="mt-3">
+                            <label class="form-label text-white" data-lang="whatsapp">WhatsApp Number (Optional)</label>
+                            <input type="text" class="form-control" id="whatsappNumber" placeholder="+94 77 123 4567">
+                        </div>
+                        <div class="mt-4 text-end">
+                            <button class="btn btn-secondary me-2" id="cancelUpload" data-lang="cancel">Cancel</button>
+                            <button class="btn btn-success btn-lg" id="confirmUpload">
+                                <span id="uploadBtnText" data-lang="upload">Upload <span id="uploadCount">0</span> Photos</span>
+                                <span id="uploadSpinner" class="spinner-border spinner-border-sm d-none"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comments Modal -->
+    <div class="modal fade" id="commentsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content glass">
+                <div class="modal-header">
+                    <h5 class="modal-title" data-lang="comments">Comments</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="commentsList" class="comment-section"></div>
+                    <div class="comment-form">
+                        <input type="text" id="commentInput" placeholder="Write a comment..." maxlength="200" data-lang-placeholder="write_comment">
+                        <button class="btn btn-primary" id="sendComment">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal fade" id="settingsModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass">
+                <div class="modal-header bg-secondary text-white">
+                    <h5 class="modal-title" data-lang="settings">Settings</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="language-selector mb-3">
+                        <button class="btn btn-sm btn-outline-primary lang-btn active" data-lang="en">EN</button>
+                        <button class="btn btn-sm btn-outline-primary lang-btn" data-lang="si">SI</button>
+                    </div>
+                    <div class="user-id-display" id="settingsUserId"></div>
+                    <h6 class="text-white" data-lang="change_password">Change Password</h6>
+                    <form id="changePasswordForm">
+                        <div class="mb-3">
+                            <label class="form-label text-white" data-lang="new_password">New Password</label>
+                            <input type="password" class="form-control" id="newPassword" required minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-white" data-lang="confirm_new_password">Confirm New Password</label>
+                            <input type="password" class="form-control" id="confirmNewPassword" required minlength="6">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <span id="changePassBtnText" data-lang="change">Change</span>
+                            <span id="changePassSpinner" class="spinner-border spinner-border-sm d-none"></span>
+                        </button>
+                    </form>
+                    <hr class="text-white-50">
+                    <h6 class="text-white" data-lang="your_photos">Your Photos</h6>
+                    <div id="myPhotosList" class="list-group"></div>
+                    <hr class="text-white-50">
+                    <h6 class="text-white" data-lang="monthly_likes">Monthly Likes Trend</h6>
+                    <div class="trend-chart">
+                        <canvas id="likeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Landing Page -->
+    <div id="landingPage" class="landing-hero">
+        <div class="container">
+            <div class="row justify-content-center text-center">
+                <div class="col-lg-8">
+                    <h1 class="display-2 text-white fw-bold mb-4" data-lang="app_name">PhotoShare</h1>
+                    <p class="lead text-white mb-5" data-lang="tagline">Upload up to 3 stunning photos at once & watch them in a beautiful carousel!</p>
+                    <div class="d-grid gap-3 d-md-flex justify-content-center">
+                        <button class="btn btn-light btn-lg px-5" data-bs-toggle="modal" data-bs-target="#registerModal" data-lang="register">
+                            Register Now
+                        </button>
+                        <button class="btn btn-outline-light btn-lg px-5" data-bs-toggle="modal" data-bs-target="#loginModal" data-lang="login">
+                            Login
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Container -->
+    <div id="alertContainer"></div>
+
+    <script>
+        // Language System
+        const translations = {
+            en: {
+                register_title: "Register",
+                full_name: "Full Name",
+                birthday: "Birthday",
+                password: "Password",
+                confirm_password: "Confirm Password",
+                auto_login: "Auto Login (Always)",
+                register: "Register",
+                success: "Success!",
+                registration_success: "Registration Successful!",
+                your_code: "Your 10-digit code:",
+                copy_code: "Copy Code",
+                use_code_login: "Use this code to login",
+                go_to_app: "Go to App",
+                login: "Login",
+                code: "10-Digit Code",
+                remember_me: "Remember Me (Always Login)",
+                app_name: "PhotoShare",
+                filter: "Filter",
+                today: "Today",
+                this_week: "This Week",
+                this_month: "This Month",
+                top_photos: "Top Photos",
+                all: "All",
+                your_account: "Your Account",
+                upload_photo: "Upload Photos (Max 3)",
+                settings: "Settings",
+                logout: "Logout",
+                drag_or_click: "Drag up to 3 photos here or click",
+                max_3: "Maximum 3 photos at once",
+                description: "Common Description (Optional)",
+                description_placeholder: "Say something about these photos...",
+                whatsapp: "WhatsApp Number (Optional)",
+                cancel: "Cancel",
+                upload: "Upload",
+                comments: "Comments",
+                write_comment: "Write a comment...",
+                change_password: "Change Password",
+                new_password: "New Password",
+                confirm_new_password: "Confirm New Password",
+                change: "Change",
+                your_photos: "Your Photos",
+                monthly_likes: "Monthly Likes Trend",
+                tagline: "Upload up to 3 stunning photos at once & watch them in a beautiful carousel!"
+            },
+            si: {
+                register_title: "රෙජිස්ටර් වන්න",
+                full_name: "සම්පූර්ණ නම",
+                birthday: "උපන්දිනය",
+                password: "පාස්වර්ඩ්",
+                confirm_password: "පාස්වර්ඩ් තහවුරු කරන්න",
+                auto_login: "ස්වයංක්‍රීය ලොගින්",
+                register: "රෙජිස්ටර් වන්න",
+                success: "සාර්ථකයි!",
+                registration_success: "රෙජිස්ටර් වීම සාර්ථකයි!",
+                your_code: "ඔබේ 10 අංකයේ කෝඩ් එක:",
+                copy_code: "කෝඩ් එක කොපි කරන්න",
+                use_code_login: "මෙම කෝඩ් එක ලොගින් වෙන විට භාවිතා කරන්න",
+                go_to_app: "ඇප් එකට යන්න",
+                login: "ලොගින් වන්න",
+                code: "10 අංකයේ කෝඩ් එක",
+                remember_me: "මතක තබා ගන්න",
+                app_name: "PhotoShare",
+                filter: "ෆිල්ටර්",
+                today: "අද",
+                this_week: "මෙම සතිය",
+                this_month: "මෙම මාසය",
+                top_photos: "Top පොටෝ",
+                all: "සියලුම",
+                your_account: "ඔබගේ ගිණුම",
+                upload_photo: "පොටෝ 3ක් දක්වා අප්ලෝඩ්",
+                settings: "සෙටින්ග්ස්",
+                logout: "ලොග්අවුට්",
+                drag_or_click: "පොටෝ 3ක් දක්වා මෙතනට ඇදගෙන එන්න",
+                max_3: "එකවර පොටෝ 3ක් පමණි",
+                description: "පොදු විස්තර (වැඩිපුර අවශ්‍ය නැත)",
+                description_placeholder: "මෙම පොටෝ ගැන කියන්න...",
+                whatsapp: "WhatsApp නම්බර් (වැඩිපුර අවශ්‍ය නැත)",
+                cancel: "අවලංගු කරන්න",
+                upload: "අප්ලෝඩ් කරන්න",
+                comments: "කමෙන්ට්",
+                write_comment: "කමෙන්ට් එකක් ලියන්න...",
+                change_password: "පාස්වර්ඩ් වෙනස් කරන්න",
+                new_password: "නව පාස්වර්ඩ්",
+                confirm_new_password: "නැවත ටයිප් කරන්න",
+                change: "වෙනස් කරන්න",
+                your_photos: "ඔබගේ පොටෝ",
+                monthly_likes: "මාසික ලයික් ට්‍රෙන්ඩ්",
+                tagline: "උබට මෙහිදි එකවුන්ට් වර්ග පමක් විකිනිමට පුලුවන් බව කරුනාකර දන්වා සිටිමි එකවුන්ට් නොවන යම් දෙයක් විකුණන්න ගියහොත් ඔබගෙ එකවුන්ට් එක බැන්ඩ් විමෙ හැකියාඅව ඇත<Br> <Br>  <Br>  <Br>  <Br>    ලස්සන carousel එකකින් බලන්න <Br>  <Br>  <Br>  උබට මෙම වෙබ් අඩවියට රෙජිස්ටර් වු දිනයෙ සිට දින 30 free මෙම වෙබ් අඩවියෙ  එකවුන්ට් වර්ග විකිනිමට හැකියාව ඇත "
+            }
+        };
+
+        let currentLang = 'si';
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('preferredLang', lang);
+            
+            document.querySelectorAll('[data-lang]').forEach(el => {
+                const key = el.getAttribute('data-lang');
+                if (translations[lang][key]) {
+                    el.innerHTML = translations[lang][key];
+                }
+            });
+            
+            document.querySelectorAll('[data-lang-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-lang-placeholder');
+                if (translations[lang][key]) {
+                    el.placeholder = translations[lang][key];
+                }
+            });
+            
+            document.documentElement.lang = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+            });
+            
+            updateUploadButton();
+        }
+
+        // Global variables
+        let currentUser = null;
+        let users = {};
+        let photos = [];
+        let likeChart = null;
+        let currentPhotoId = null;
+        let currentFilter = 'all';
+        let selectedFiles = [];
+        let previewGrid = null;
+
+        // Safe localStorage with error handling
+        function safeGetItem(key, fallback) {
+            try {
+                const item = localStorage.getItem(key);
+                return item ? JSON.parse(item) : fallback;
+            } catch (e) {
+                console.warn(`localStorage get error for ${key}:`, e);
+                return fallback;
+            }
+        }
+
+        function safeSetItem(key, value) {
+            try {
+                const serialized = JSON.stringify(value);
+                localStorage.setItem(key, serialized);
+                return true;
+            } catch (e) {
+                console.error(`localStorage set error for ${key}:`, e);
+                showAlert('Storage full or disabled. Registration failed.', 'danger');
+                return false;
+            }
+        }
+
+        // Initialize
+        users = safeGetItem('users', {});
+        photos = safeGetItem('photos', []);
+        photos = photos.map(p => {
+            if (!p.likes || !Array.isArray(p.likes)) p.likes = [];
+            if (!p.comments || !Array.isArray(p.comments)) p.comments = [];
+            if (typeof p.likeCount !== 'number') p.likeCount = p.likes.length;
+            if (!p.images || !Array.isArray(p.images)) p.images = [p.image || ''];
+            return p;
+        });
+
+        // Show alert
+        function showAlert(message, type = 'success') {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-dismissible fade show alert-custom glass`;
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            const container = document.getElementById('alertContainer');
+            if (container) container.appendChild(alert);
+            setTimeout(() => {
+                if (alert && alert.parentNode) alert.remove();
+            }, 5000);
+        }
+
+        // Generate code
+        function generateCode() {
+            return Math.floor(1000000000 + Math.random() * 9000000000).toString();
+        }
+
+        // Copy code
+        function copyCode() {
+            const codeEl = document.getElementById('verificationCode');
+            if (codeEl && codeEl.textContent) {
+                navigator.clipboard.writeText(codeEl.textContent).then(() => {
+                    showAlert('Code copied!', 'success');
+                }).catch(() => {
+                    showAlert('Copy failed', 'danger');
+                });
+            }
+        }
+
+        // IMAGE COMPRESSION
+        function compressImage(file, callback) {
+            if (!file || !file.type.startsWith('image/')) return callback(null);
+
+            const maxWidth = 900;
+            const quality = 0.85;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxWidth) {
+                            height = (maxWidth / width) * height;
+                            width = maxWidth;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        canvas.toBlob(blob => {
+                            if (!blob) return callback(null);
+                            const compressedReader = new FileReader();
+                            compressedReader.onload = () => callback(compressedReader.result);
+                            compressedReader.readAsDataURL(blob);
+                        }, 'image/jpeg', quality);
+                    } catch (err) {
+                        callback(null);
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Register
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const fullName = document.getElementById('fullName').value.trim();
+            const birthday = document.getElementById('birthday').value;
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const autoLogin = document.getElementById('autoLoginRegister').checked;
+
+            if (!fullName || fullName.length < 3) return showAlert('Name must be at least 3 characters', 'warning');
+            if (!birthday) return showAlert('Select birthday', 'warning');
+            if (password.length < 6) return showAlert('Password must be at least 6 characters', 'warning');
+            if (password !== confirmPassword) return showAlert('Passwords do not match', 'warning');
+
+            const registerBtn = this.querySelector('button[type="submit"]');
+            const btnText = document.getElementById('registerBtnText');
+            const spinner = document.getElementById('registerSpinner');
+
+            btnText.classList.add('d-none');
+            spinner.classList.remove('d-none');
+            registerBtn.disabled = true;
+
+            try {
+                const code = generateCode();
+                users[code] = {
+                    fullName,
+                    birthday,
+                    password,
+                    code,
+                    uploadDate: new Date().toISOString()
+                };
+
+                // Save users data
+                if (!safeSetItem('users', users)) {
+                    throw new Error('Failed to save user data');
+                }
+
+                // Save current user for auto login
+                if (autoLogin) {
+                    localStorage.setItem('currentUserCode', code);
+                }
+
+                // Show success modal
+                const codeEl = document.getElementById('verificationCode');
+                if (codeEl) codeEl.textContent = code;
+
+                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('registerModal'));
+                if (modalInstance) modalInstance.hide();
+                
+                new bootstrap.Modal(document.getElementById('successVerifyModal')).show();
+            } catch (err) {
+                showAlert('Registration failed: ' + err.message, 'danger');
+            } finally {
+                btnText.classList.remove('d-none');
+                spinner.classList.add('d-none');
+                registerBtn.disabled = false;
+            }
+        });
+
+        // Continue to app
+        document.getElementById('continueToApp').addEventListener('click', () => {
+            const codeEl = document.getElementById('verificationCode');
+            if (!codeEl || !codeEl.textContent) return showAlert('Code not found', 'danger');
+            
+            const code = codeEl.textContent;
+            currentUser = users[code];
+            if (!currentUser) return showAlert('User not found', 'danger');
+
+            bootstrap.Modal.getInstance(document.getElementById('successVerifyModal')).hide();
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            
+            const userIdEl = document.getElementById('userIdDisplay');
+            const settingsIdEl = document.getElementById('settingsUserId');
+            if (userIdEl) userIdEl.textContent = currentUser.code;
+            if (settingsIdEl) settingsIdEl.textContent = currentUser.code;
+            
+            loadPhotos();
+            loadMyPhotos();
+            updateLikeChart();
+            showAlert('Login successful!', 'success');
+        });
+
+        // Login
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const code = document.getElementById('loginCode').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const autoLogin = document.getElementById('autoLoginLogin').checked;
+
+            if (!/^\d{10}$/.test(code)) return showAlert('Code must be 10 digits', 'warning');
+
+            const loginBtn = this.querySelector('button[type="submit"]');
+            const btnText = document.getElementById('loginBtnText');
+            const spinner = document.getElementById('loginSpinner');
+
+            btnText.classList.add('d-none');
+            spinner.classList.remove('d-none');
+            loginBtn.disabled = true;
+
+            try {
+                if (users[code] && users[code].password === password) {
+                    currentUser = users[code];
+                    if (autoLogin) {
+                        localStorage.setItem('currentUserCode', currentUser.code);
+                    } else {
+                        localStorage.removeItem('currentUserCode');
+                    }
+                    bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
+                    document.getElementById('landingPage').style.display = 'none';
+                    document.getElementById('mainApp').style.display = 'block';
+                    
+                    const userIdEl = document.getElementById('userIdDisplay');
+                    const settingsIdEl = document.getElementById('settingsUserId');
+                    if (userIdEl) userIdEl.textContent = currentUser.code;
+                    if (settingsIdEl) settingsIdEl.textContent = currentUser.code;
+                    
+                    loadPhotos();
+                    loadMyPhotos();
+                    updateLikeChart();
+                    showAlert('Login successful!', 'success');
+                } else {
+                    showAlert('Invalid code or password', 'danger');
+                }
+            } catch (err) {
+                showAlert('Login error: ' + err.message, 'danger');
+            } finally {
+                btnText.classList.remove('d-none');
+                spinner.classList.add('d-none');
+                loginBtn.disabled = false;
+            }
+        });
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            currentUser = null;
+            localStorage.removeItem('currentUserCode');
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('landingPage').style.display = 'block';
+            showAlert('Logged out', 'info');
+        });
+
+        // Language buttons
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const lang = btn.getAttribute('data-lang');
+                setLanguage(lang);
+            });
+        });
+
+        // Menu toggle
+        document.getElementById('menuBtn').addEventListener('click', () => {
+            const dropdown = document.getElementById('dropdownMenu');
+            if (dropdown) dropdown.classList.toggle('show');
+        });
+        document.addEventListener('click', e => {
+            const menuBtn = document.getElementById('menuBtn');
+            const dropdown = document.getElementById('dropdownMenu');
+            if (!e.target.closest('#menuBtn') && !e.target.closest('#dropdownMenu') && dropdown) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Upload handling - Multiple files
+        const uploadArea = document.getElementById('uploadArea');
+        const photoInput = document.getElementById('photoInput');
+        const uploadPreview = document.getElementById('uploadPreview');
+
+        uploadArea.addEventListener('click', () => photoInput.click());
+        uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+        uploadArea.addEventListener('drop', e => {
+            e.preventDefault(); uploadArea.classList.remove('dragover');
+            const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')).slice(0, 3);
+            if (files.length > 0) handleFiles(files);
+        });
+        photoInput.addEventListener('change', e => {
+            const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/')).slice(0, 3);
+            if (files.length > 0) handleFiles(files);
+        });
+
+        function handleFiles(files) {
+            selectedFiles = files;
+            renderPreviews();
+            uploadPreview.style.display = 'block';
+            uploadArea.style.display = 'none';
+            updateUploadButton();
+        }
+
+        function renderPreviews() {
+            if (!previewGrid) return;
+            previewGrid.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const div = document.createElement('div');
+                    div.className = 'preview-item';
+                    div.innerHTML = `
+                        <img src="${e.target.result}" alt="Preview">
+                        <button class="remove-preview" onclick="removePreview(${index})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    previewGrid.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.removePreview = function(index) {
+            selectedFiles.splice(index, 1);
+            renderPreviews();
+            if (selectedFiles.length === 0) {
+                uploadPreview.style.display = 'none';
+                uploadArea.style.display = 'block';
+            }
+            updateUploadButton();
+        };
+
+        function updateUploadButton() {
+            const count = selectedFiles.length;
+            const countEl = document.getElementById('uploadCount');
+            const btnTextEl = document.getElementById('uploadBtnText');
+            const counterEl = document.getElementById('uploadCounter');
+            
+            if (countEl) countEl.textContent = count;
+            if (btnTextEl) btnTextEl.innerHTML = translations[currentLang].upload + ` ${count} ` + (count === 1 ? 'Photo' : 'Photos');
+            if (counterEl) {
+                counterEl.textContent = count;
+                counterEl.classList.toggle('d-none', count === 0);
+            }
+        }
+
+        document.getElementById('cancelUpload').addEventListener('click', () => {
+            selectedFiles = [];
+            uploadPreview.style.display = 'none';
+            uploadArea.style.display = 'block';
+            photoInput.value = '';
+            updateUploadButton();
+        });
+
+        document.getElementById('confirmUpload').addEventListener('click', async () => {
+            if (selectedFiles.length === 0) {
+                showAlert('Select at least 1 photo', 'warning');
+                return;
+            }
+
+            const uploadBtn = document.getElementById('confirmUpload');
+            const btnText = document.getElementById('uploadBtnText');
+            const spinner = document.getElementById('uploadSpinner');
+
+            btnText.classList.add('d-none');
+            spinner.classList.remove('d-none');
+            uploadBtn.disabled = true;
+
+            try {
+                const description = document.getElementById('photoDescription').value.trim() || 'Beautiful moments';
+                const whatsapp = document.getElementById('whatsappNumber').value.trim();
+                const cleanWhatsapp = whatsapp ? whatsapp.replace(/[^0-9+]/g, '') : 'none';
+
+                const compressedImages = [];
+                for (const file of selectedFiles) {
+                    const compressed = await new Promise(resolve => {
+                        compressImage(file, result => resolve(result));
+                    });
+                    if (compressed) compressedImages.push(compressed);
+                }
+
+                if (compressedImages.length === 0) throw new Error('Image compression failed');
+
+                const photoGroup = {
+                    id: Date.now().toString(),
+                    images: compressedImages,
+                    description: description,
+                    whatsapp: cleanWhatsapp,
+                    uploaderCode: currentUser.code,
+                    uploaderName: currentUser.fullName,
+                    uploadDate: new Date().toISOString(),
+                    likes: [],
+                    comments: [],
+                    likeCount: 0
+                };
+
+                photos.unshift(photoGroup);
+                if (!safeSetItem('photos', photos)) throw new Error('Upload failed');
+
+                bootstrap.Modal.getInstance(document.getElementById('uploadModal')).hide();
+                selectedFiles = [];
+                document.getElementById('cancelUpload').click();
+                loadPhotos();
+                loadMyPhotos();
+                updateLikeChart();
+                showAlert(`${compressedImages.length} photos uploaded successfully!`, 'success');
+            } catch (err) {
+                showAlert('Upload error: ' + err.message, 'danger');
+            } finally {
+                btnText.classList.remove('d-none');
+                spinner.classList.add('d-none');
+                uploadBtn.disabled = false;
+            }
+        });
+
+        // Filter photos
+        document.querySelectorAll('.filter-option').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.filter-option').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.getAttribute('data-filter');
+                loadPhotos();
+            });
+        });
+
+        function getFilteredPhotos() {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const weekAgo = new Date(today);
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            const monthAgo = new Date(today);
+            monthAgo.setMonth(monthAgo.getMonth() - 1);
+
+            let filtered = [...photos];
+
+            if (currentFilter === 'today') {
+                filtered = filtered.filter(p => new Date(p.uploadDate) >= today);
+            } else if (currentFilter === 'week') {
+                filtered = filtered.filter(p => new Date(p.uploadDate) >= weekAgo);
+            } else if (currentFilter === 'month') {
+                filtered = filtered.filter(p => new Date(p.uploadDate) >= monthAgo);
+            } else if (currentFilter === 'top') {
+                filtered = filtered.sort((a, b) => b.likeCount - a.likeCount).slice(0, 10);
+            }
+
+            return filtered;
+        }
+
+        // Load photos with carousel
+        function loadPhotos() {
+            const grid = document.getElementById('photoGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            const filteredPhotos = getFilteredPhotos();
+            
+            filteredPhotos.forEach(photo => {
+                if (!Array.isArray(photo.likes)) { photo.likes = []; photo.likeCount = 0; }
+                if (!Array.isArray(photo.comments)) photo.comments = [];
+                if (!Array.isArray(photo.images)) photo.images = [];
+                const isLiked = currentUser && photo.likes.includes(currentUser.code);
+                const commentCount = photo.comments.length;
+                
+                const col = document.createElement('div');
+                col.className = 'col-md-6 col-lg-4';
+                col.innerHTML = `
+                    <div class="photo-card card">
+                        <div id="carousel-${photo.id}" class="carousel slide">
+                            <div class="carousel-indicators">
+                                ${photo.images.map((_, i) => `
+                                    <button type="button" data-bs-target="#carousel-${photo.id}" data-bs-slide-to="${i}" ${i===0?'class="active"':''}></button>
+                                `).join('')}
+                            </div>
+                            <div class="carousel-inner">
+                                ${photo.images.map((img, i) => `
+                                    <div class="carousel-item ${i===0?'active':''}">
+                                        <img src="${img}" class="d-block w-100" alt="Photo ${i+1}" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIzODBweCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIzODBweCIgZmlsbD0iI2RkZCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkltYWdlIG5vdCBmb3VuZDwvdGV4dD48L3N2Zz4='">
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <button class="carousel-control-prev" type="button" data-bs-target="#carousel-${photo.id}" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon"></span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#carousel-${photo.id}" data-bs-slide="next">
+                                <span class="carousel-control-next-icon"></span>
+                            </button>
+                        </div>
+                        <div class="photo-overlay">
+                            <h5 class="text-warning">${photo.uploaderName || 'Unknown'}</h5>
+                            <p class="mb-2">${photo.description}</p>
+                            ${photo.whatsapp && photo.whatsapp !== 'none' ? `<a href="https://wa.me/${photo.whatsapp}" target="_blank" class="whatsapp-btn">
+                                <i class="fab fa-whatsapp"></i> WhatsApp
+                            </a>` : ''}
+                            <p class="mb-0"><small>${new Date(photo.uploadDate).toLocaleDateString(currentLang === 'si' ? 'si-LK' : 'en-US')}</small></p>
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="d-flex justify-content-center align-items-center gap-3">
+                                <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike('${photo.id}')">
+                                    <i class="fas fa-heart"></i> <span>${photo.likeCount}</span>
+                                </button>
+                                <button class="comment-btn" onclick="openComments('${photo.id}')">
+                                    <i class="fas fa-comment"></i> ${commentCount}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(col);
+                
+                // Initialize carousel
+                const carouselEl = document.getElementById(`carousel-${photo.id}`);
+                if (carouselEl) {
+                    new bootstrap.Carousel(carouselEl, {
+                        interval: false,
+                        wrap: true
+                    });
+                }
+            });
+        }
+
+        function toggleLike(photoId) {
+            if (!currentUser) return;
+            const photo = photos.find(p => p.id === photoId);
+            if (!photo) return;
+            if (!Array.isArray(photo.likes)) { photo.likes = []; photo.likeCount = 0; }
+            const index = photo.likes.indexOf(currentUser.code);
+            if (index === -1) {
+                photo.likes.push(currentUser.code);
+                photo.likeCount++;
+            } else {
+                photo.likes.splice(index, 1);
+                photo.likeCount--;
+            }
+            safeSetItem('photos', photos);
+            loadPhotos();
+            loadMyPhotos();
+            updateLikeChart();
+        }
+
+        function openComments(photoId) {
+            currentPhotoId = photoId;
+            const photo = photos.find(p => p.id === photoId);
+            if (!photo) return;
+
+            const commentsList = document.getElementById('commentsList');
+            if (!commentsList) return;
+            commentsList.innerHTML = '';
+            if (photo.comments.length === 0) {
+                commentsList.innerHTML = `<p class="text-muted text-center">No comments yet</p>`;
+            } else {
+                photo.comments.forEach(c => {
+                    const div = document.createElement('div');
+                    div.className = 'comment-item';
+                    div.innerHTML = `<strong>${c.name}:</strong> ${c.text}`;
+                    commentsList.appendChild(div);
+                });
+            }
+
+            new bootstrap.Modal(document.getElementById('commentsModal')).show();
+        }
+
+        document.getElementById('sendComment').addEventListener('click', sendComment);
+        document.getElementById('commentInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') sendComment();
+        });
+
+        function sendComment() {
+            const input = document.getElementById('commentInput');
+            const text = input ? input.value.trim() : '';
+            if (!text || !currentUser || !currentPhotoId) return;
+
+            const photo = photos.find(p => p.id === currentPhotoId);
+            if (!photo) return;
+
+            photo.comments.push({
+                name: currentUser.fullName,
+                text: text,
+                date: new Date().toISOString()
+            });
+
+            safeSetItem('photos', photos);
+            if (input) input.value = '';
+            openComments(currentPhotoId);
+            loadPhotos();
+        }
+
+        function loadMyPhotos() {
+            const list = document.getElementById('myPhotosList');
+            if (!list || !currentUser) return;
+            list.innerHTML = '';
+            const myPhotos = photos.filter(p => p.uploaderCode === currentUser.code);
+            if (myPhotos.length === 0) {
+                list.innerHTML = `<p class="text-white-50 text-center">You have not uploaded any photos yet</p>`;
+                return;
+            }
+            myPhotos.forEach(photo => {
+                const item = document.createElement('div');
+                item.className = 'list-group-item bg-transparent text-white border-white-50 d-flex justify-content-between align-items-center';
+                item.innerHTML = `
+                    <div>
+                        <strong>${photo.description.substring(0, 30)}${photo.description.length > 30 ? '...' : ''}</strong>
+                        <br><small>${photo.likeCount} likes • ${photo.comments.length} comments • ${photo.images.length} photos</small>
+                    </div>
+                    <button class="btn btn-sm btn-danger" onclick="deletePhoto('${photo.id}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        window.deletePhoto = function(photoId) {
+            if (confirm('Delete this photo group?')) {
+                photos = photos.filter(p => p.id !== photoId);
+                if (safeSetItem('photos', photos)) {
+                    loadPhotos();
+                    loadMyPhotos();
+                    updateLikeChart();
+                    showAlert('Photos deleted', 'success');
+                }
+            }
+        };
+
+        document.getElementById('changePasswordForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const newPass = document.getElementById('newPassword').value;
+            const confirmPass = document.getElementById('confirmNewPassword').value;
+
+            if (newPass.length < 6) return showAlert('Password must be at least 6 characters', 'warning');
+            if (newPass !== confirmPass) return showAlert('Passwords do not match', 'warning');
+
+            const btn = this.querySelector('button[type="submit"]');
+            const btnText = document.getElementById('changePassBtnText');
+            const spinner = document.getElementById('changePassSpinner');
+
+            btnText.classList.add('d-none');
+            spinner.classList.remove('d-none');
+            btn.disabled = true;
+
+            try {
+                users[currentUser.code].password = newPass;
+                if (safeSetItem('users', users)) {
+                    showAlert('Password changed successfully!', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('settingsModal')).hide();
+                }
+            } catch (err) {
+                showAlert('Password change error: ' + err.message, 'danger');
+            } finally {
+                btnText.classList.remove('d-none');
+                spinner.classList.add('d-none');
+                btn.disabled = false;
+            }
+        });
+
+        function updateLikeChart() {
+            if (!currentUser) return;
+            const ctx = document.getElementById('likeChart');
+            if (!ctx) return;
+            const context = ctx.getContext('2d');
+            const today = new Date();
+            const labels = [];
+            const data = [];
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                labels.push(date.getDate() + '/' + (date.getMonth() + 1));
+                let dayLikes = 0;
+                photos.forEach(photo => {
+                    if (photo.uploaderCode === currentUser.code && Array.isArray(photo.likes)) {
+                        dayLikes += photo.likes.length;
+                    }
+                });
+                data.push(dayLikes);
+            }
+            if (likeChart) likeChart.destroy();
+            likeChart = new Chart(context, {
+                type: 'line',
+                data: { labels, datasets: [{ label: 'Monthly Likes', data, borderColor: '#e91e63', backgroundColor: 'rgba(233, 30, 99, 0.1)', tension: 0.4, fill: true }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                previewGrid = document.getElementById('previewGrid');
+                const savedLang = localStorage.getItem('preferredLang') || 'si';
+                setLanguage(savedLang);
+
+                const savedCode = localStorage.getItem('currentUserCode');
+                if (savedCode && users[savedCode]) {
+                    currentUser = users[savedCode];
+                    document.getElementById('landingPage').style.display = 'none';
+                    document.getElementById('mainApp').style.display = 'block';
+                    
+                    const userIdEl = document.getElementById('userIdDisplay');
+                    const settingsIdEl = document.getElementById('settingsUserId');
+                    if (userIdEl) userIdEl.textContent = currentUser.code;
+                    if (settingsIdEl) settingsIdEl.textContent = currentUser.code;
+                    
+                    loadPhotos();
+                    loadMyPhotos();
+                    updateLikeChart();
+                }
+            } catch (err) {
+                showAlert('Initialization error: ' + err.message, 'danger');
+            }
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
